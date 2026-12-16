@@ -15,10 +15,31 @@
     <h1>MASTERMIND</h1>
     <p class="subtitle">Жашыруун кодду табыңыз!</p>
 
-    <div class="rules">
-        <h3>Оюндун эрежелери</h3>
-        <p>4 ар түрдүү цифраны табыңыз.</p>
-        <p>Сизге 8 аракет жана 1 жардам берилет.</p>
+    <div class="rules"
+         style="display:flex; justify-content:space-around; gap:15px;">
+
+        <div style="text-align:center;">
+            <h3 style="color:#22c55e;">EXACT</h3>
+
+            <b id="exact"
+               style="font-size:40px; color:#22c55e;">
+                0
+            </b>
+
+            <p>Өз ордунда</p>
+        </div>
+
+        <div style="text-align:center;">
+            <h3 style="color:#eab308;">WRONG</h3>
+
+            <b id="wrong"
+               style="font-size:40px; color:#eab308;">
+                0
+            </b>
+
+            <p>Башка орунда</p>
+        </div>
+
     </div>
 
     <div class="stats">
@@ -85,6 +106,9 @@
 
         document.getElementById("history").innerHTML = "";
 
+        document.getElementById("exact").textContent = 0;
+        document.getElementById("wrong").textContent = 0;
+
         document.getElementById("message").textContent =
             "4 цифраны киргизиңиз!";
 
@@ -131,6 +155,12 @@
 
         if (result === -2) return;
 
+        document.getElementById("exact").textContent =
+            Module._getExact();
+
+        document.getElementById("wrong").textContent =
+            Module._getWrong();
+
         updateStats();
         showHistory();
         clearInputs();
@@ -139,8 +169,7 @@
             Module._getHints() === 0;
 
         document.getElementById("message").textContent =
-            "Өз ордунда: " + Module._getExact() +
-            " | Башка орунда: " + Module._getWrong();
+            "Кийинки аракет!";
 
         if (result === 1) {
             document.getElementById("message").textContent =
