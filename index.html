@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>Mastermind</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="game">
+
+    <h1>MASTERMIND</h1>
+    <p class="subtitle">Жашыруун кодду табыңыз!</p>
+
+    <div class="rules">
+        <h3>Оюндун эрежелери</h3>
+        <p>4 ар түрдүү цифраны табыңыз.</p>
+        <p>Сизге 8 аракет жана 1 жардам берилет.</p>
+    </div>
+
+    <div class="stats">
+        <span>Аракет: <b id="attempts">0</b>/8</span>
+        <span>Жардам: <b id="hints">1</b></span>
+    </div>
+
+    <div class="secret">
+        <span>?</span>
+        <span>?</span>
+        <span>?</span>
+        <span>?</span>
+    </div>
+
+    <div class="inputs">
+        <input id="d1" inputmode="numeric" maxlength="1">
+        <input id="d2" inputmode="numeric" maxlength="1">
+        <input id="d3" inputmode="numeric" maxlength="1">
+        <input id="d4" inputmode="numeric" maxlength="1">
+    </div>
+
+    <button id="checkBtn" onclick="checkGuess()" disabled>
+        Текшерүү
+    </button>
+
+    <button id="hintBtn" onclick="showHint()" disabled>
+        Жардам
+    </button>
+
+    <button id="newBtn" onclick="newGame()" disabled>
+        Жаңы оюн
+    </button>
+
+    <div id="message">Оюн жүктөлүүдө...</div>
+
+    <h2>Аракеттердин тарыхы</h2>
+
+    <div id="history"></div>
+
+</div>
+
+<script>
+    let ready = false;
+
+    var Module = {
+        onRuntimeInitialized: function() {
+            ready = true;
+            newGame();
+        }
+    };
+
+    function updateStats() {
+        document.getElementById("attempts").textContent =
+            Module._getAttempts();
+
+        document.getElementById("hints").textContent =
+            Module._getHints();
+    }
+
+    function newGame() {
+        if (!ready) return;
+
+        Module._startGame();
+
+        document.getElementById("history").innerHTML = "";
+
+        document.getElementById("message").textContent =
+            "4 цифраны киргизиңиз!";
+
+        document.getElementById("checkBtn").disabled = false;
+        document.getElementById("hintBtn").disabled = true;
+        document.getElementById("newBtn").disabled = false;
+
+        document.querySelectorAll(".secret span")
+            .forEach(el => el.textContent = "?");
+
+        clearInputs();
+        updateStats();
+    }
+
+    function clearInputs() {
+        for (let i = 1; i <= 4; i++) {
+            document.getElementById("d" + i).value = "";
+        }
+    }
+
+    function checkGuess() {
+        let digits = [];
+
+        for (let i = 1; i <= 4; i++) {
+            let value =
+                document.getElementById("d" + i).value;
+
+            if (!/^[0-9]$/.test(value)) {
+                document.getElementById("message").textContent =
+                    "Ката! 4 цифраны гана киргизиңиз!";
+                return;
+            }
+
+            digits.push(Number(value));
+        }
+
+        let result = Module._submitGuess(...digits);
+
+        if (result === -1) {
+            document.getElementById("message").textContent =
+                "Ката! Цифралар ар түрдүү болушу керек!";
+            return;
+        }
+
+        if (result === -2) return;
+
+        updateStats();
+        showHistory();
+        clearInputs();
+
+        document.getElementById("hintBtn").disabled =
+            Module._getHints() === 0;
+
+        document.getElementById("message").textContent =
+            "Өз ордунда: " + Module._getExact() +
+            " | Башка орунда: " + Module._getWrong();
+
+        if (result === 1) {
+            document.getElementById("message").textContent =
+                "🎉 Куттуктайбыз! Сиз жеңдиңиз!";
+            finishGame();
+        }
+
+        if (result === 2) {
+            document.getElementById("message").textContent =
+                "Сиз жеңилдиңиз! Кайра аракет кылыңыз.";
+            finishGame();
+        }
+    }
+
+    function showHistory() {
+        let history = document.getElementById("history");
+
+        history.innerHTML = "";
+
+        for (let row = 0; row < Module._getAttempts(); row++) {
+
+            let number = Module._getHistory(row, 0);
+            let digits = "";
+
+            for (let col = 1; col <= 4; col++) {
+                digits +=
+                    "<span class='digit'>" +
+                    Module._getHistory(row, col) +
+                    "</span>";
+            }
+
+            let exact = Module._getHistory(row, 5);
+            let wrong = Module._getHistory(row, 6);
+
+            history.innerHTML += `
+                <div class="attempt">
+                    <p>${number}-аракет</p>
+                    <div>${digits}</div>
+                    <p class="result">
+                        🟢 Өз ордунда: ${exact}
+                        <br>
+                        🟡 Башка орунда: ${wrong}
+                    </p>
+                </div>
+            `;
+        }
+    }
+
+    function showHint() {
+        let hint = Module._getHint();
+
+        if (hint < 0) return;
+
+        let position = Math.floor(hint / 10) + 1;
+        let digit = hint % 10;
+
+        document.getElementById("message").textContent =
+            "💡 Жардам: " + position +
+            "-орундагы цифра — " + digit;
+
+        document.getElementById("hintBtn").disabled = true;
+
+        updateStats();
+    }
+
+    function finishGame() {
+        document.getElementById("checkBtn").disabled = true;
+        document.getElementById("hintBtn").disabled = true;
+
+        document.querySelectorAll(".secret span")
+            .forEach((el, i) => {
+                el.textContent = Module._getSecret(i);
+            });
+    }
+
+    document.querySelectorAll(".inputs input")
+        .forEach((input, i, all) => {
+            input.addEventListener("input", () => {
+                if (/^[0-9]$/.test(input.value) && i < 3) {
+                    all[i + 1].focus();
+                }
+            });
+        });
+</script>
+
+<script src="game.js"></script>
+
+</body>
+</html>
